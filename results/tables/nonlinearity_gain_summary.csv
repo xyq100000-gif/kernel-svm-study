@@ -1,0 +1,16 @@
+dataset,model,accuracy_mean,linear_accuracy,accuracy_gain_over_linear,split,dataset_display,model_display
+breast_cancer,exact_rbf_svm,0.9701754385964912,0.9701754385964912,0.0,real,Breast Cancer,Exact RBF SVM
+breast_cancer,kernel_expansion,0.9614035087719298,0.9701754385964912,-0.00877192982456143,real,Breast Cancer,Kernel Expansion
+breast_cancer,rff_linear_svm,0.968421052631579,0.9701754385964912,-0.0017543859649122862,real,Breast Cancer,RFF + Linear SVM
+ionosphere,exact_rbf_svm,0.923943661971831,0.8929577464788732,0.030985915492957816,real,Ionosphere,Exact RBF SVM
+ionosphere,kernel_expansion,0.9098591549295774,0.8929577464788732,0.016901408450704203,real,Ionosphere,Kernel Expansion
+ionosphere,rff_linear_svm,0.9211267605633802,0.8929577464788732,0.028169014084507005,real,Ionosphere,RFF + Linear SVM
+circles,exact_rbf_svm,0.9958333333333332,0.4729166666666666,0.5229166666666667,synthetic,Circles,Exact RBF SVM
+circles,kernel_expansion,1.0,0.4729166666666666,0.5270833333333333,synthetic,Circles,Kernel Expansion
+circles,rff_linear_svm,1.0,0.4729166666666666,0.5270833333333333,synthetic,Circles,RFF + Linear SVM
+moons,exact_rbf_svm,0.925,0.86875,0.05625000000000002,synthetic,Moons,Exact RBF SVM
+moons,kernel_expansion,0.93125,0.86875,0.0625,synthetic,Moons,Kernel Expansion
+moons,rff_linear_svm,0.9354166666666668,0.86875,0.06666666666666676,synthetic,Moons,RFF + Linear SVM
+spiral,exact_rbf_svm,1.0,0.6124999999999999,0.38750000000000007,synthetic,Spiral,Exact RBF SVM
+spiral,kernel_expansion,0.9979166666666668,0.6124999999999999,0.38541666666666685,synthetic,Spiral,Kernel Expansion
+spiral,rff_linear_svm,0.8583333333333333,0.6124999999999999,0.24583333333333335,synthetic,Spiral,RFF + Linear SVM

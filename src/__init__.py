@@ -1,1 +1,0 @@
-"""Kernel SVM study package."""

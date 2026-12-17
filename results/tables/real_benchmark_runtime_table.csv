@@ -1,3 +1,0 @@
-dataset,Logistic,Linear SVM,Exact RBF SVM,Kernel Expansion,RFF + Linear SVM,1-hidden-layer MLP
-Breast Cancer,0.046 ± 0.039,0.124 ± 0.037,0.003 ± 0.000,15.057 ± 0.321,0.100 ± 0.095,0.039 ± 0.009
-Ionosphere,0.017 ± 0.028,0.088 ± 0.031,0.002 ± 0.001,1.780 ± 0.084,0.026 ± 0.044,0.044 ± 0.006

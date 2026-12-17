@@ -1,164 +1,62 @@
-# When Do Kernel Methods Win?
+# Kernel Lab
 
-This repository studies when nonlinear kernel methods provide meaningful advantages over linear classifiers, and how much of that benefit can be recovered by approximate kernel features.
+**Can a support vector machine recognise odd and even digits with just 4 KiB for its parameters?**
 
-The central question is:
+A 4,056-byte RBF model reached **95.83% balanced accuracy** on 1,797 images from writers outside the training set. The full model reached 98.22% in 255,328 bytes. The compact file saves 98.41% of parameter storage and misclassifies 43 more images. It still outperforms a linear SVM on this split by 4.89 percentage points.
 
-> **When does an exact RBF kernel meaningfully outperform linear baselines, and how much of that gain can be recovered by cheaper approximate kernel features?**
+[Read the four-page case study](reports/Case_Study.pdf) · [Download the bilingual experiment](https://github.com/xyq100000-gif/kernel-svm-study/raw/refs/heads/main/index.html) · [Methods](docs/methods.md) · [Sources and licences](data/README.md)
 
-![Project overview](assets/github_overview.png)
+Open the downloaded `index.html` in any modern browser. Try an image the model misread, toggle a pixel and export the actual score. Switch to **中文** for Chinese. Everything runs offline.
 
-## Project snapshot
+![Editable digit, error analysis and storage comparison](reports/dashboard.png)
 
-- **From scratch:** a linear SVM in PyTorch and a kernel-space large-margin estimator, `KernelExpansionSVMEstimator`.
-- **Baselines:** exact RBF SVM (`sklearn.svm.SVC`), logistic regression, and a 1-hidden-layer MLP.
-- **Approximation:** Random Fourier Features (RFF) plus a linear SVM.
-- **Evaluation:** synthetic nonlinear tasks aggregated over multiple seeds, repeated real-data benchmarks, runtime summaries, and hyperparameter summaries.
+## What changed the result?
 
-## Main findings
+Start with the tuned RBF model. Select support vectors by how much they reduce squared error against its training margins, refit their coefficients and pack the parameters into a fixed binary layout. The 4 KiB cap changes how many centres fit.
 
-### 1. Kernel methods dominate when the boundary is clearly nonlinear
+| Encoding | Centres | File bytes | Balanced accuracy | Uniform selection, five-draw mean |
+| --- | ---: | ---: | ---: | ---: |
+| Float64 | 5 | 3,648 | 81.31% | 64.95% |
+| Float32 | 13 | 3,908 | 90.48% | 76.09% |
+| Int8 centres with float32 scales | 49 | 4,056 | **95.83%** | 88.33% |
+| Float32 with the same 49 centres, over budget | 49 | 13,268 | 95.88% |  |
 
-From [`results/tables/synthetic_accuracy_table.md`](results/tables/synthetic_accuracy_table.md), aggregated over **4 random seeds**:
+At the same 49 centres, encoding changed one test label. At the same storage budget it made room for 36 additional centres compared with float32. The model still mistook 29 of 174 eights for odd digits. Read the [transfer design](docs/transfer_protocol.md), [all 21 transfer results](results/transfer.csv) and [paired test errors](results/digits.csv).
 
-| dataset   | Linear SVM    | Exact RBF SVM   | Kernel Expansion   | RFF + Linear SVM   |
-|:----------|:--------------|:----------------|:-------------------|:-------------------|
-| Circles   | 0.473 ± 0.036 | 0.996 ± 0.008   | 1.000 ± 0.000      | 1.000 ± 0.000      |
-| Moons     | 0.869 ± 0.025 | 0.925 ± 0.033   | 0.931 ± 0.016      | 0.935 ± 0.014      |
-| Spiral    | 0.612 ± 0.014 | 1.000 ± 0.000   | 0.998 ± 0.004      | 0.858 ± 0.014      |
+## Where compression is less useful
 
-On **Circles** and **Spiral**, a linear boundary is plainly inadequate, and both exact and approximate kernel methods recover large accuracy gains.
+The initial benchmark compared eight classifiers using a common C-SVC solver, four repetitions of five grouped outer folds and three inner folds. Duplicate feature vectors stay together. The figures below are mean outer balanced accuracy. These development results motivated a separate writer-held-out check on digits.
 
-### 2. On real data, nonlinear gains are real but conditional
+| Dataset | Linear SVM | Exact RBF | Fourier 128 | Nyström 64 | Greedy Int8, 4 KiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ionosphere | 84.51% | 93.70% | 91.28% | 93.48% | 93.62% |
+| Banknote | 98.79% | 100.00% | 100.00% | 100.00% | 100.00% |
+| WDBC | **97.00%** | 96.78% | 96.37% | 96.67% | 96.78% |
 
-From [`results/tables/real_benchmark_accuracy_table.md`](results/tables/real_benchmark_accuracy_table.md), based on **5 outer repeats**:
+On WDBC, the linear array uses 728 bytes. On Banknote the full RBF already fits under 4 KiB in every split. On radar, a 1 KiB cap on float64 centres reduces balanced accuracy to 73.97%, below the linear baseline. The [timings](results/timing.csv) also show why a smaller file need not mean faster inference. The scorer expands Int8 centres in memory.
 
-| dataset       | Logistic      | Linear SVM    | Exact RBF SVM   | Kernel Expansion   | RFF + Linear SVM   | 1-hidden-layer MLP   |
-|:--------------|:--------------|:--------------|:----------------|:-------------------|:-------------------|:---------------------|
-| Breast Cancer | 0.974 ± 0.014 | 0.970 ± 0.013 | 0.970 ± 0.016   | 0.961 ± 0.019      | 0.968 ± 0.016      | 0.933 ± 0.038        |
-| Ionosphere    | 0.876 ± 0.036 | 0.893 ± 0.039 | 0.924 ± 0.027   | 0.910 ± 0.038      | 0.921 ± 0.016      | 0.803 ± 0.030        |
+## Run it
 
-The comparison is intentionally restrained:
+Use Python 3.14 in a new environment. The pinned Windows run used CPython 3.14.3. After installation, the study runs offline.
 
-- On **Breast Cancer**, nonlinear structure adds little; simple linear baselines already perform as well as anything else.
-- On **Ionosphere**, exact and approximate kernel methods both beat the linear baselines.
-- The value of kernels is therefore **data-dependent**, not automatic.
-
-### 3. Approximate kernels recover much of the nonlinear gain
-
-From [`results/tables/nonlinearity_gain_summary.md`](results/tables/nonlinearity_gain_summary.md):
-
-- On **Ionosphere**, exact RBF improves over linear SVM by about **+0.031** accuracy.
-- On the same dataset, **RFF recovers about +0.028**, which is close to the exact-kernel gain.
-- On strongly nonlinear synthetic tasks, the gains are much larger.
-
-Approximation is therefore worth discussing as a **trade-off**, not as a guaranteed win.
-
-### 4. The from-scratch kernel-expansion model is informative, not computationally competitive
-
-From [`results/tables/real_benchmark_runtime_table.md`](results/tables/real_benchmark_runtime_table.md):
-
-- On **Breast Cancer**, `KernelExpansionSVMEstimator` takes about **15.057 ± 0.321 s**, versus **0.003 ± 0.000 s** for the exact RBF SVM baseline.
-- On **Ionosphere**, the same qualitative pattern remains.
-
-The from-scratch model is included to make the formulation explicit and inspectable, not to outperform highly optimized library solvers on speed.
-
-## Technical note on formulation
-
-The estimator named `KernelExpansionSVMEstimator` optimizes a kernel-space large-margin objective in expansion form. That is distinct from the exact constrained dual SVM, so the implementation is named to match the optimization problem it actually solves.
-
-This distinction is deliberate. The repository is meant to be technically precise about formulation and naming.
-
-## Repository layout
-
-```text
-kernel-svm-study/
-├── README.md
-├── Makefile
-├── requirements.txt
-├── data/
-├── src/
-├── scripts/
-├── tests/
-├── results/
-└── assets/
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe reproduce.py
 ```
 
-## Quick start
+On macOS or Linux use `python3.14` and `.venv/bin/python`. The command runs tests, refits all benchmarks, checks 162 model-selection policies and compares eight deterministic outputs with the reference files. Different numerical libraries may change low-order bits, near ties or solver outputs. The command reports differences and retains the new files under `runs/`. Use `--timing` for a fresh, hardware-dependent benchmark.
 
-Install dependencies:
+For a quick start with an active environment, run
 
-```bash
-pip install -r requirements.txt
+```sh
+python -m kernellab.verify
+python -m kernellab.infer --export parity.krb
+python presentation/build.py
 ```
 
-Run tests:
+The second command writes the compact 4,056-byte model and scores ten public example images. To score a headerless CSV of 64 pixel counts per row, use `python -m kernellab.infer --model parity.krb --input pixels.csv`. The 8 by 8 images use integer intensities from 0 to 16. The score sign predicts parity. Its magnitude is uncalibrated. The JSON example bundle, runner and working memory are outside the file budget.
 
-```bash
-make test
-```
+[Verification and files](docs/verification.md) · [Original model comparison](https://github.com/xyq100000-gif/kernel-svm-study/tree/archive-v1-kernel-study) · [Original commit](https://github.com/xyq100000-gif/kernel-svm-study/commit/4d4da0bdc24bc3da7559c6dfcdbe2b73b7a83c89)
 
-Run synthetic experiments:
-
-```bash
-make synthetic
-```
-
-Run the full pipeline:
-
-```bash
-make full ION_MAT=data/ion.mat REPEATS=5 SEED=7
-```
-
-If you prefer direct commands:
-
-```bash
-python scripts/run_full_pipeline.py --ion-mat-path data/ion.mat --repeats 5 --seed 7
-```
-
-## Reproducibility options
-
-The default `make full` path runs everything in one shot. For slower environments, the repo also supports **chunked reruns**:
-
-```bash
-python scripts/run_real_one_repeat.py --repeat-index 0 --seed 7 --ion-mat-path data/ion.mat --output-path results/tables/chunk_real_repeat_0.csv
-python scripts/aggregate_real_repeats.py
-```
-
-Synthetic repeats can be run in a single command:
-
-```bash
-python scripts/run_synthetic_repeated.py --seeds 7 11 13 17
-```
-
-Or aggregated from per-seed chunk files:
-
-```bash
-python scripts/aggregate_synthetic_seeds.py
-```
-
-These helper scripts allow the experiments to be rerun more robustly on constrained machines without changing the evaluation definitions.
-
-## Data note
-
-This repository does **not** redistribute `ion.mat`.
-
-To rerun the real-data benchmarks, place a compatible file at:
-
-```text
-data/ion.mat
-```
-
-The loader expects MATLAB variables named `xTr`, `xTe`, `yTr`, and `yTe`. More detail is in [`data/README.md`](data/README.md).
-
-## Scope
-
-This is **not** a claim of methodological novelty.
-
-It is an empirical methods study designed to compare linear, exact-kernel, and approximate-kernel classifiers under a shared evaluation pipeline, with an emphasis on:
-
-- from-scratch implementation,
-- formulation-aware naming,
-- controlled baseline comparison,
-- repeated evaluation,
-- and clear statements about where nonlinear methods help and where they do not.
+This follow-up uses public inputs, new splits and balanced accuracy. It extends the archived study without requiring the original MATLAB file. Methods and implementation were developed with AI assistance. The benchmarks establish neither a deployment result nor a clinical use.

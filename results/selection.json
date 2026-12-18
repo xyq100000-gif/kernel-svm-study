@@ -1,0 +1,50 @@
+{
+  "artifacts": {
+    "development.csv": "273cbc792b9b194acb129165d09eae0cc0ef71f42c25b2825936ee9d010c46a8",
+    "folds.csv": "ae356c1785659b62c8c43a2e5d347471fb7336b42b2c99ade1623086f903946d",
+    "portable.json": "d66b4c50282aa03be9c7a2ab85aa74d792bdbf477ac16c21e2113f55d4e973a5",
+    "teachers.csv": "47c06397648d61da7de66874f94068f02508d431a25731b0d3cb09f52191b3a3"
+  },
+  "choices": {
+    "optical": {
+      "at_budget": {
+        "1024": "refined",
+        "2048": "refined",
+        "4096": "refined"
+      },
+      "smallest_near_best": {
+        "ba": 0.9934588225634289,
+        "budget": 1024,
+        "bytes": 972,
+        "method": "refined"
+      }
+    },
+    "pen": {
+      "at_budget": {
+        "1024": "refined",
+        "2048": "refined",
+        "4096": "mlp8same"
+      },
+      "smallest_near_best": {
+        "ba": 0.979989365328049,
+        "budget": 1024,
+        "bytes": 1014,
+        "method": "digit8"
+      }
+    }
+  },
+  "sha256": {
+    "data/optical.train.csv": "e1b683cc211604fe8fd8c4417e6a69f31380e0c61d4af22e93cc21e9257ffedd",
+    "data/optical.train.hex": "e5eebfa2e9b5bd79b13220b85edf913e1f583b72020908151043b1551607482b",
+    "data/pen.train.csv": "13a29b9cc1b40503c51030840092d32e0e99efcbd5331146f832a2e815bb4c35",
+    "data/pen.train.groups": "edfa56747dac8f5410785a3c5708c9caf070462994e106e6451984366fbee583",
+    "data/pen.train.strokes": "7d0502c9e6caafa8c923ed8651c07f3c4f0701bff91780998122d7e0d155cd97",
+    "docs/design.md": "8485986c9b4f4fd6f943008429aee85bd0d30f854867eb67dfec12de06dd3d60",
+    "parity/codec.py": "897475fe790937ff37115d37c4405ad763a2a0f58f8a13ac01738c9d0634b958",
+    "parity/data.py": "e260013f9abfe84b81574a41995034e302a4143e5d378ce2676cb212f555bcb5",
+    "parity/kernels.py": "50425a820179513ea05e56dff131ee834e4f87a804c85421197cf563878d7acf",
+    "parity/metrics.py": "ceb18805d0e992e042b76c588975c0114956bcf2f1ed2618ceadb721cd7682db",
+    "parity/neural.py": "a6e18a69a08a6a447899807dccf616a5c2c4e5aa5b450ab259ea9bbcc33d126c",
+    "parity/train.py": "6cec56569337ad8df547452d4575ec0d302a994164ab42e46c3208117e451236"
+  }
+}

@@ -1,18 +1,33 @@
-# Data and reuse
+# Two public handwriting datasets
 
-All four source datasets are credited below under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The transformations, fitted scores, analysis and errors here are the responsibility of this study. No endorsement is implied.
+Both datasets come from the UCI Machine Learning Repository under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Attribution applies to the source observations throughout the tables, models and embedded examples. Data files here are reformatted and supplemented as described below. There is no affiliation with the collectors.
 
-| Data and attribution | Use and changes |
-| --- | --- |
-| Sigillito, V., Wing, S., Hutton, L. & Baker, K. (1989). [Ionosphere](https://doi.org/10.24432/C5W01B). UCI Machine Learning Repository. | The [archive](https://archive.ics.uci.edu/static/public/52/ionosphere.zip) member `ionosphere.data` is stored as `ionosphere.csv`. The positive label is g. All 351 rows and 34 features remain. |
-| Lohweg, V. (2012). [Banknote Authentication](https://doi.org/10.24432/C55P57). UCI Machine Learning Repository. | The [archive](https://archive.ics.uci.edu/static/public/267/banknote+authentication.zip) member `data_banknote_authentication.txt` is stored as `banknote.csv` with LF line endings and a final newline. The positive label is 1. All 1,372 rows and four features remain. |
-| Wolberg, W., Mangasarian, O., Street, N. & Street, W. (1993). [Breast Cancer Wisconsin (Diagnostic)](https://doi.org/10.24432/C5DW2B). UCI Machine Learning Repository. | [scikit-learn copy](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_breast_cancer.html), 569 observations and 30 measurements. Use the library target, with label 1 as positive. Only benchmark summaries are presented. This is a classification comparison with no clinical interpretation. |
-| Alpaydin, E. & Kaynak, C. (1998). [Optical Recognition of Handwritten Digits](https://doi.org/10.24432/C50P49). UCI Machine Learning Repository. | From the [archive](https://archive.ics.uci.edu/static/public/80/optical+recognition+of+handwritten+digits.zip), encode each row of `optdigits.tra` in `digits.train` as 65 single base-17 digits. Symbols 0 to G stand for 0 to 16. Decode the first 64 into row-major pixel counts and the last into a digit. Training uses parity. The 1,797 test rows use the identical [scikit-learn copy](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html). |
+| Source | Official training split | Official test split | Input |
+| --- | ---: | ---: | --- |
+| E. Alpaydin & F. Alimoglu (1996), [Pen-Based Recognition of Handwritten Digits](https://archive.ics.uci.edu/dataset/81/pen+based+recognition+of+handwritten+digits), [DOI](https://doi.org/10.24432/C5MG6K) | 7,494 | 3,498 | Eight pairs of pen coordinates, 0–100 |
+| E. Alpaydin & C. Kaynak (1998), [Optical Recognition of Handwritten Digits](https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits), [DOI](https://doi.org/10.24432/C50P49) | 3,823 | 1,797 | 64 ink counts, 0–16 |
 
-The digit demonstration embeds quantised centres derived from the public training file. Its examples are the first test image and the first test mistake per digit. The file, preview and case study reproduce or transform only these public digit examples. The exported binary contains numerical parameters, including approximate versions of 49 standardised training vectors. Do not treat an SVM or a centre file as an anonymisation procedure.
+## File guide
 
-The archived course-specific MATLAB input is unnecessary. Public Ionosphere row order and grouping determine the new splits. The first two tables have no header. Neither the scikit-learn diagnostic cases nor a fitted model on them is bundled.
+- `*.train.csv` and `*.test.csv` are headerless. The **last** integer is the original digit. Drop it for inference. The target is its remainder modulo two. Spacing and line endings were normalised and row order preserved. Within each task no test input vector occurs in training.
+- `optical.*.hex` stores one 32 × 32 bitmap per row in scan order, most significant bit first. The `tra`, `cv` and `wdep` source sections form the training set in that order. The `windep` section forms the evaluation set. Recounting the ink in every 4 × 4 block reproduces every stored count and digit. Bitmaps support a shift experiment that would be ambiguous on the 8 × 8 counts.
+- `pen.*.strokes` counts PEN_DOWN events in aligned UNIPEN segments. The eight pairs in the input CSV do not indicate where the pen was lifted. Lines in the viewer connect sample positions in order.
+- `pen.*.groups` contains a zero-based group per observation, reindexed in order of appearance in each partition. These are **inferred** writing groups used for splitting, uncertainty and error inspection. Neither groups nor strokes enter a score. No demographic profiles or original identifying headers are included.
+- `legacy.b64` is the KRB1 byte payload from the earlier public [optical demonstration](https://github.com/xyq100000-gif/kernel-svm-study/blob/archive-v2-kernel-lab/results/demo.json). It is included for paired comparison, outside the training pool. The archived [parameters](checksums.json) and inputs are hashed.
 
-## Verification
+## Checking the interpretation of a group
 
-The default study is offline. With network access, run `python data/verify_sources.py` from the project root to fetch three UCI archives in memory and compare the stored transformations, plus the complete digit test file, to the source rows. It writes nothing. The study checks canonical hashes for the three included inputs even when offline.
+UCI describes separate training and evaluation writers, 30 and 14 for pen data. The matching trajectory segments contain a digit, a repeated token and an ordinal in their comment. For the two partitions the token counts are 30 and 14. Each group has 247–250 samples. Its ordinals form the set from 1 to its size, with shuffled row order. The tokens restart at one in each partition. The first run across the evaluation archive exposed this reuse, so the source audit dropped a cross-file token-disjointness assertion. Treating the same number in two files as the same writer would contradict the archive structure. The grouping rule within files, trained parameters, folds and score definitions stayed fixed.
+
+The label sequences agree throughout. No raw coordinate sequence repeats between the two files. For an additional alignment check, interpolate each original trace to eight positions equally spaced along the path, then rescale each coordinate axis to 0–100. The median per-row mean absolute deviations from the supplied vectors are 0.286 and 0.305 units for training and test. This approximate operation does not replace the official inputs. After evaluation, an extra within-digit minimum-total-absolute-distance assignment recovered the source order for all 10,992 pen samples. Closest-neighbour matching alone chose a different row five times in the test split. These checks support alignment. The [source description](https://doi.org/10.24432/C5MG6K) supplies the evidence for separation by writer.
+
+## Rebuild the public inputs
+
+No download is needed to run the study. To verify byte-level derivation from the two UCI archives, from the repository root in a clean environment run
+
+```sh
+python -m pip install -r requirements.txt -r requirements-sources.txt
+python data/verify.py --cache ../digit-sources --download
+```
+
+Keep the cache outside the repository. The [builder](verify.py) verifies SHA-256 of each archive before reading it. Remove `--download` to require a local cache. Add `--training-only` to restrict processing to training members. The optional `--out` argument writes to a new directory instead of checking the ten derived files in place. A checksum or reconstruction failure requires inspection before updating any input.

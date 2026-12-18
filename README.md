@@ -1,62 +1,71 @@
-# Kernel Lab
+# What fits in 4 KiB?
 
-**Can a support vector machine recognise odd and even digits with just 4 KiB for its parameters?**
+**A kernel SVM, a small neural network and the cost of getting an answer wrong.** Predict odd versus even from real handwriting. Compare the actual parameter files, run them in C and the browser, then ask which correct decisions survive a change to the input.
 
-A 4,056-byte RBF model reached **95.83% balanced accuracy** on 1,797 images from writers outside the training set. The full model reached 98.22% in 255,328 bytes. The compact file saves 98.41% of parameter storage and misclassifies 43 more images. It still outperforms a linear SVM on this split by 4.89 percentage points.
+[Five-page case study](reports/Case_Study.pdf) · [Download the offline lab](https://github.com/xyq100000-gif/kernel-svm-study/raw/refs/heads/main/index.html) · [Protocol](docs/design.md) · [Reproduction](docs/methods.md) · [Previous release](https://github.com/xyq100000-gif/kernel-svm-study/tree/archive-v2-kernel-lab)
 
-[Read the four-page case study](reports/Case_Study.pdf) · [Download the bilingual experiment](https://github.com/xyq100000-gif/kernel-svm-study/raw/refs/heads/main/index.html) · [Methods](docs/methods.md) · [Sources and licences](data/README.md)
+Save `index.html` and open it locally. Drag a pen point, edit a scanned digit, find a disagreement, or save a parameter file. The English and Chinese views use the same bytes. No server, account or upload is required.
 
-Open the downloaded `index.html` in any modern browser. Try an image the model misread, toggle a pixel and export the actual score. Switch to **中文** for Chinese. Everything runs offline.
+![Two models score an editable pen trace in the offline viewer](reports/dashboard.png)
 
-![Editable digit, error analysis and storage comparison](reports/dashboard.png)
+## A smaller file is worth testing
 
-## What changed the result?
+The primary comparison used 3,498 pen traces from the official evaluation split, with 14 inferred writing groups. Both files fit 4 KiB. At seed 221 the refined radial model missed **21** and the wide binary network missed **35**. The difference in balanced accuracy was **+0.402 percentage points**. The radial model also took about 2.84 times as long to score a row in one pinned desktop benchmark.
 
-Start with the tuned RBF model. Select support vectors by how much they reduce squared error against its training margins, refit their coefficients and pack the parameters into a fixed binary layout. The 4 KiB cap changes how many centres fit.
+| Pen model | Why it is here | Bytes | Test BA | Errors |
+| --- | --- | ---: | ---: | ---: |
+| Refined RBF | Primary comparison | 4,060 | 99.40% | 21 |
+| Wide binary MLP | Primary comparison | 4,074 | 99.00% | 35 |
+| Repacked binary MLP | Development choice at 4 KiB | 1,424 | 98.88% | 39 |
+| Ten-output MLP | Smallest near-best development choice | 1,014 | 99.03% | 34 |
+| Refined RBF | Development choice at 1 KiB | 1,020 | 99.20% | 28 |
 
-| Encoding | Centres | File bytes | Balanced accuracy | Uniform selection, five-draw mean |
-| --- | ---: | ---: | ---: | ---: |
-| Float64 | 5 | 3,648 | 81.31% | 64.95% |
-| Float32 | 13 | 3,908 | 90.48% | 76.09% |
-| Int8 centres with float32 scales | 49 | 4,056 | **95.83%** | 88.33% |
-| Float32 with the same 49 centres, over budget | 49 | 13,268 | 95.88% |  |
+BA averages odd and even recall. The ten-output file learned from digit identities. The near-best rule admits files within 0.50 percentage points of the best training-fold BA. [All 48 compact files and four controls](results/scores.csv) · [Development choices](results/selection.json)
 
-At the same 49 centres, encoding changed one test label. At the same storage budget it made room for 36 additional centres compared with float32. The model still mistook 29 of 174 eights for odd digits. Read the [transfer design](docs/transfer_protocol.md), [all 21 transfer results](results/transfer.csv) and [paired test errors](results/digits.csv).
+**What did the optimisation buy?** At 4 KiB all 202 quantised pen centres fit, and random, greedy and refined students agree on every evaluation label. At 1 KiB only 50 centres fit. The greedy model misses 102 digits. Optimising centre positions and solving again for the coefficients cuts this to 28 at the same size. See the [derivation](docs/kernel_design.md) and a [training objective that failed to improve the result](docs/kernel_followup.md).
 
-## Where compression is less useful
+**How reliable is the 4 KiB gap?** Two groups contribute 11 of the 14 net gains. The paired 95% writer bootstrap interval is +0.027 to +0.893 points for the primary fit. The other four neural starts give intervals that span zero. An exploratory exact swap of methods by group yields a two-sided p of 0.141 for the primary fit. The [sensitivity analysis](docs/seedcheck.md) explains why those checks differ. New writers and measurements on the intended hardware are necessary before choosing a deployment.
 
-The initial benchmark compared eight classifiers using a common C-SVC solver, four repetitions of five grouped outer folds and three inner folds. Duplicate feature vectors stay together. The figures below are mean outer balanced accuracy. These development results motivated a separate writer-held-out check on digits.
+## The ranking flips when inputs change
 
-| Dataset | Linear SVM | Exact RBF | Fourier 128 | Nyström 64 | Greedy Int8, 4 KiB |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Ionosphere | 84.51% | 93.70% | 91.28% | 93.48% | 93.62% |
-| Banknote | 98.79% | 100.00% | 100.00% | 100.00% | 100.00% |
-| WDBC | **97.00%** | 96.78% | 96.37% | 96.67% | 96.78% |
+The optical dataset is a separate, retrospective benchmark of 1,797 images. The former 4,056-byte file made 75 mistakes. The new 4,032-byte refined file fixes 63 and makes six new ones. Both the preprocessing and training procedure changed. [Paired audit](results/legacy.csv)
 
-On WDBC, the linear array uses 728 bytes. On Banknote the full RBF already fits under 4 KiB in every split. On radar, a 1 KiB cap on float64 centres reduces balanced accuracy to 73.97%, below the linear baseline. The [timings](results/timing.csv) also show why a smaller file need not mean faster inference. The scorer expands Int8 centres in memory.
+In a post-evaluation stress test, let each of the 64 ink counts vary independently by up to one, clipped to 0–16. Some changes may never occur in a scanner.
 
-## Run it
+| Optical model at 4 KiB | Correct on the original | Correct throughout the box | Originally correct with a known flip |
+| --- | ---: | ---: | ---: |
+| Greedy RBF | 1,759 | **1,568** | 191 |
+| Refined RBF | **1,779** | 1,456 | 323 |
+| Wide binary MLP | 1,768 | 1,555 | 213 |
 
-Use Python 3.14 in a new environment. The pinned Windows run used CPython 3.14.3. After installation, the study runs offline.
+The first screen settled zero refined cases. Sharing input displacements across Gaussian terms made much tighter bounds possible. Separate interval and integer checks now account for every image in all three files. All 807 observed changes of prediction, including flips of originally wrong decisions, have integer examples. The guarantees concern the real-valued functions of the stored weights. [Argument and replay](docs/box.md) · [All witnesses](results/witnesses.csv)
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe reproduce.py
-```
+A second test moves the original 32 × 32 bitmap by one pixel. With the network size and update count fixed, training on shifted views raises the five-start mean success rate on **all five views** from 94.11% to 96.29%. At the primary start clean errors rise from 29 to 33. [Training comparison](docs/augmentation.md) · [Test results by start](results/augmentation_test.csv)
 
-On macOS or Linux use `python3.14` and `.venv/bin/python`. The command runs tests, refits all benchmarks, checks 162 model-selection policies and compares eight deterministic outputs with the reference files. Different numerical libraries may change low-order bits, near ties or solver outputs. The command reports differences and retains the new files under `runs/`. Use `--timing` for a fresh, hardware-dependent benchmark.
+## Reproduce and deploy
 
-For a quick start with an active environment, run
+From a new Python environment in the project root, run
 
 ```sh
-python -m kernellab.verify
-python -m kernellab.infer --export parity.krb
-python presentation/build.py
+python -m pip install -r requirements.txt
+python reproduce.py
+python -m parity export --id pen-4096-refined-221 --out runs/pen.par3
 ```
 
-The second command writes the compact 4,056-byte model and scores ten public example images. To score a headerless CSV of 64 pixel counts per row, use `python -m kernellab.infer --model parity.krb --input pixels.csv`. The 8 by 8 images use integer intensities from 0 to 16. The score sign predicts parity. Its magnitude is uncalibrated. The JSON example bundle, runner and working memory are outside the file budget.
+For full training, the box search and independent RBF enclosures, run
 
-[Verification and files](docs/verification.md) · [Original model comparison](https://github.com/xyq100000-gif/kernel-svm-study/tree/archive-v1-kernel-study) · [Original commit](https://github.com/xyq100000-gif/kernel-svm-study/commit/4d4da0bdc24bc3da7559c6dfcdbe2b73b7a83c89)
+```sh
+python -m pip install -r requirements-intervals.txt
+python reproduce.py --full --intervals
+```
 
-This follow-up uses public inputs, new splits and balanced accuracy. It extends the archived study without requiring the original MATLAB file. Methods and implementation were developed with AI assistance. The benchmarks establish neither a deployment result nor a clinical use.
+The [detailed commands](docs/methods.md) cover scoring an input CSV, the [C99 implementation](docs/native.md), browser checks and timing. Each native and browser reader matched all 127,080 Python classifications on the official test inputs. The 4 KiB ceiling covers the parameter file. Budget separately for code, workspace and any [review cutoff](results/review.csv). The measured C implementation uses floating-point arithmetic.
+
+## Provenance
+
+- E. Alpaydin and F. Alimoglu (1996), [Pen-Based Recognition of Handwritten Digits](https://doi.org/10.24432/C5MG6K).
+- E. Alpaydin and C. Kaynak (1998), [Optical Recognition of Handwritten Digits](https://doi.org/10.24432/C50P49).
+
+Both are UCI datasets under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [The data guide](data/README.md) documents transformations, grouping assumptions and source verification. Each modality has its own fitted parameters. The additional stresses transform real observations and do not add independent samples.
+
+This is an AI-assisted research and engineering project. The protocol, executable experiments, unsuccessful comparisons, tests and limitations are included for independent review. The [original study](https://github.com/xyq100000-gif/kernel-svm-study/tree/archive-v1-kernel-study) and [earlier compression experiment](https://github.com/xyq100000-gif/kernel-svm-study/tree/archive-v2-kernel-lab) are retained separately.

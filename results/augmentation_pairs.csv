@@ -1,0 +1,6 @@
+dataset,budget,seed,n,clean_gain,clean_loss,clean_change_pp,all_five_gain,all_five_loss,all_five_change_pp,left_error_change,right_error_change,up_error_change,down_error_change
+optical,4096,221,3823,15,7,0.2092597437,68,5,1.6479204813,-24,-28,-16,-34
+optical,4096,222,3823,17,6,0.2877321475,62,8,1.4125032697,-23,-12,-22,-29
+optical,4096,223,3823,16,4,0.3138896155,80,8,1.8833376929,-31,-29,-23,-41
+optical,4096,224,3823,12,5,0.1831022757,80,5,1.9618100968,-32,-27,-18,-39
+optical,4096,225,3823,13,5,0.2092597437,73,6,1.7525503531,-24,-27,-30,-34

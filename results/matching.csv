@@ -1,0 +1,17 @@
+dataset,method,mismatches,n
+optical,linear,156,1797
+optical,uniform,100,1797
+optical,greedy,27,1797
+optical,refined,7,1797
+optical,mlp32,34,1797
+optical,mlp8same,34,1797
+optical,mlp8,20,1797
+optical,digit8,27,1797
+pen,linear,438,3498
+pen,uniform,0,3498
+pen,greedy,0,3498
+pen,refined,0,3498
+pen,mlp32,27,3498
+pen,mlp8same,28,3498
+pen,mlp8,26,3498
+pen,digit8,28,3498

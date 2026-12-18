@@ -1,0 +1,14 @@
+{
+  "data/legacy.b64": "f7ee8f72a5902db571fadd01ea80a0762124077ea1527db2148c4ae4ab982930",
+  "docs/augmentation_plan.md": "cef7ff14d254c701b4019597bb9d16462e8f2d859f771a041e8d75f55c42e124",
+  "docs/design.md": "8485986c9b4f4fd6f943008429aee85bd0d30f854867eb67dfec12de06dd3d60",
+  "docs/kernel_followup_plan.md": "3df5f8bbe1e95e23d811f4b46348a680d92c39f4156cec304581cb78c708364c",
+  "docs/stability.md": "fc9f94de36b045e43147db9a5a35f7092696915dc2be7173aa25fb5bf20bde2d",
+  "parity/challenges.py": "c595e9fdcaff4c79aa4b8c1c644a4f95f3c93858671e263c0c44b3ba59ad4b2a",
+  "parity/evaluate.py": "0ef03cb653622fec5d43a44ccdeb68c088ea6a027bfaecf06d48e8b1d61f4a4d",
+  "parity/legacy.py": "db5a72fe0379c87ce69583ffaa22338123a8d557866d96733d9cd1b030c1d32d",
+  "parity/robust.py": "6411cabf3d959110cb5119a2989b73d36922fd7c7ea00248febc58207f245e26",
+  "results/additional.json": "5d3dcfa3681526f2e405f5c94909c5eea59f2be219c9f19525c609afc9053f14",
+  "results/portable.json": "d66b4c50282aa03be9c7a2ab85aa74d792bdbf477ac16c21e2113f55d4e973a5",
+  "results/selection.json": "7eba3096f6e440cbd8b719649e3fa8c37bb1a37bf31b5f77de5c121f8ea5185e"
+}

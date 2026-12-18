@@ -1,0 +1,4 @@
+method,n,initial,joint,split,stable,witness,unresolved,correct,stable_correct,broken_correct
+greedy,1797,1098,1546,1554,1572,225,0,1759,1568,191
+refined,1797,0,1384,1425,1456,341,0,1779,1456,323
+mlp8,1797,1423,1423,1482,1556,241,0,1768,1555,213

@@ -1,0 +1,13 @@
+{
+  "legacy.b64": "f7ee8f72a5902db571fadd01ea80a0762124077ea1527db2148c4ae4ab982930",
+  "optical.test.csv": "6ebb3d2fee246a4e99363262ddf8a00a3c41bee6014c373ed9d9216ba7f651b8",
+  "optical.test.hex": "db312cf7bd026e8f24d41668679f9f44abe3ac8981dfbe9bc311db9e7e2eca19",
+  "optical.train.csv": "e1b683cc211604fe8fd8c4417e6a69f31380e0c61d4af22e93cc21e9257ffedd",
+  "optical.train.hex": "e5eebfa2e9b5bd79b13220b85edf913e1f583b72020908151043b1551607482b",
+  "pen.test.csv": "70124fa8a06bc820d38591f297271c364b215174410d9711ffafcfc857ff945f",
+  "pen.test.groups": "0707d9ff1aeec1c2c9e70599a3e4a2531fb8771bed18825e55ace9f9c397516b",
+  "pen.test.strokes": "b6b59697cf7833ecd198bfd21b7f0e28efe7e84b226ae5ae8fbd0425db8ea544",
+  "pen.train.csv": "13a29b9cc1b40503c51030840092d32e0e99efcbd5331146f832a2e815bb4c35",
+  "pen.train.groups": "edfa56747dac8f5410785a3c5708c9caf070462994e106e6451984366fbee583",
+  "pen.train.strokes": "7d0502c9e6caafa8c923ed8651c07f3c4f0701bff91780998122d7e0d155cd97"
+}

@@ -1,64 +1,72 @@
-# Selection, reduction and validation
+# From a training partition to an executable file
 
-## Why the estimand changed
+## What was fixed
 
-The [original study](https://github.com/xyq100000-gif/kernel-svm-study/tree/archive-v1-kernel-study) compared training algorithms on nonlinear illustrations and two real benchmarks. The archived headline on Ionosphere was 92.39% accuracy for RBF SVC and 92.11% for a random Fourier map with a linear SVM over five holdouts. Different solvers, a single tuning split per repeat and one random basis per fit complicate an attribution to approximation alone.
+The [decision protocol](design.md) separates three questions. Can the radial model beat the wide binary network at 4 KiB on pen inputs? Which file does development select for each storage budget? What happens when inputs or training decisions change? These have different answers.
 
-This follow-up asks how much predictive performance survives a **storage** limit. The first three datasets are development evidence, including the budget choices. The [digit transfer plan](transfer_protocol.md) was recorded after inspecting them and before scoring the new parity task. It is an internal evaluation design. The archived and new scores use different metrics, splits and inputs. Their difference cannot measure an improvement.
+The prior optical study had already used its evaluation data. This version treats those 1,797 images as a retrospective comparison. The 3,498-row pen test partition was new to this study. Both ZIP files contain all partitions. The [source builder](../data/verify.py) has a training-only mode. The [learner](../parity/train.py) and [development lock](../results/selection.json) use training members. The [pre-test inventory](../results/pretest.json) records local hashes of the evaluation plan, source and models before evaluating the new partition. It was a local design freeze with no third-party timestamp.
 
-## Comparable classifiers
+The UNIPEN group tokens restart within each file. The first evaluation exposed that detail. A source check was corrected as documented in [data provenance](../data/README.md). It did not alter the chosen models. The stronger grouping audit, [seed and group checks](seedcheck.md), [joint sign bounds](box.md) and native timing analyses are follow-ups. All public test rows are now accessible. A future claim of independent replication needs new data.
 
-All estimators solve binary C-SVC through the same LIBSVM backend on a precomputed Gram matrix, using an intercept and tolerance 0.0001. Features are centred and scaled from the training rows of each fit. A constant column gets scale one. For a standardised vector z, the kernels or feature maps are
+## Training and selection
 
-| Candidate | Computation | Information needed at prediction |
-| --- | --- | --- |
-| Linear | Inner product | One coefficient vector and intercept |
-| Exact RBF | exp(−γ ‖z − s‖²) | Support vectors, dual weights, γ and intercept |
-| RFF, D = 32, 128, 512 | Draw D/2 independent Gaussian frequencies with covariance 2γI. Concatenate cosine and sine and divide by √(D/2). | Frequencies and primal weights, plus intercept |
-| Nyström, m = 16, 64, 128 | Uniform landmarks L without replacement. With K(L,L) = UΛUᵀ, project as K(z,L)UΛ⁻¹ᐟ². Retain eigenvalues above 10⁻¹⁰ of the maximum. | Multiply the primal weights by UΛ⁻¹ᐟ² once. Keep only landmarks, the resulting weights, γ and intercept. |
+- Use the supplied integer features divided by the maximum in the format, 16 or 100. Fit separate models for both tasks. Classify odd when the score is strictly positive. Primary training targets are binary. Stratification can use digit identity. The ten-logit challenger has extra supervision.
+- Average the two parity recalls to obtain balanced accuracy (BA). Pool the out-of-fold predictions first. The [outer folds](../results/folds.csv) on pen keep ten reconstructed writer groups out at once. Optical folds stratify by digit because group codes are unavailable. Training-only exploration preceded the final runs, so the development estimates include selection.
+- [Kernel fits](kernel_design.md) select a Gaussian SVM teacher by an inner search. A smaller student imitates its scores. Compare random and greedy dictionaries with bounded centre optimisation that analytically refits coefficients. Refit after centre quantisation and check the objective on the decoded model. [The training screen](../results/kernel_screen.csv) retains 102 pilot records. A [hard-target alternative](kernel_followup.md) missed 20 optical and 30 pen cases against 18 and 21 for the original 4 KiB students. This comparison spans both targets and training objective. It is not evidence that every form of direct supervision is worse.
+- [Neural fits](neural_design.md) compare the same trained network before and after eight-bit encoding, then spend the released space on extra hidden units. A fourth candidate sums evidence for odd and even digits across ten outputs. A [separate augmentation experiment](augmentation.md) holds the update count and width fixed and changes which optical view is seen in training. The four translations were produced from real bitmaps using zero fill. Vertical shifts can remove ink.
+- [The fixed rule](../results/selection.json) maximises development BA, breaking ties by size and method. Across budgets, it also finds the smallest file within 0.50 percentage points of the best development BA. Results for the [selected and unselected files](../results/scores.csv) remain available. The reference seed is 221. [Seeds 222–225](../results/replicas.csv) vary neural initialisation and random dictionary selection, with deterministic fits shared.
+- The [primary difference](../results/writer_contrast.json) compares paired outcomes on pen examples. Resample 14 whole groups with replacement 10,000 times. Recompute both recalls inside each draw. The bootstrap interval conditions on the fitted files. [An exploratory exact test](seedcheck.md) swaps all outcomes within each group together, under a different assumption. Repeated starts cannot increase the number of writers.
 
-All numerical sizes include means and scales. Within a fit, smaller random feature maps use prefixes of the larger draws. A Nyström landmark is a training row. None is selected from validation data. This common-solver design materialises training Gram matrices even for approximations. It isolates the representation and score storage. It gives no evidence about scalable training.
+## An optional review rule
 
-References include [Rahimi and Recht, 2007](https://papers.nips.cc/paper/2007/hash/013a006f03dbc5392effeb8f18fda755-Abstract.html) for random features, [Williams and Seeger, 2000](https://proceedings.neurips.cc/paper/2000/hash/19de10adbaa1b2ee13f77f679fa1483a-Abstract.html) for Nyström approximation and [orthogonal least squares for RBF networks](https://doi.org/10.1109/72.478404) for related selection methods. The implementation combines standard techniques.
+Use the lower empirical 10th percentile of absolute development margins for each method and budget. Send ties and smaller magnitudes to review. A score magnitude is model-specific and uncalibrated. [Review counts](../results/review.csv) include the external eight-byte cutoff in `threshold_bytes`. An illustrative extra rule can exceed the original storage allowance. For instance, the 1,020-byte pen RBF reaches 1,028 bytes. A working system would need separate rule storage or a smaller model. No review cost or human correction was observed.
 
-## Train first, score later
+At 4 KiB, the refined pen rule routes 294 examples to review, including 20 errors. One error remains in 3,204 automatic predictions. For optical, the same selection principle sends 349 of 1,797 to review. A 10% development quantile cannot guarantee 10% operational demand.
 
-1. Ionosphere, Banknote and WDBC use four repetitions of stratified five-fold splits with seeds 801 to 804. Equal feature vectors always stay together, including in the inner splits. There are respectively 350, 1,348 and 569 unique vectors. Duplicates retain their frequency weight within a fold. Unknown dependence between distinct records can still matter.
-2. On each outer training set take three inner folds. Index outer splits by s = 5 × repeat + fold, starting at zero. Split seed is 4071 + s. Map seeds are 73000 + 10s for refitting and that value plus 1, 2, 3 for the inner folds.
-3. For each candidate maximise mean inner balanced accuracy over C in {0.1, 1, 10} and γ in {0.25, 1, 4}/d for nonlinear fits with d input columns. Compare unrounded floating-point scores. Only an exact floating-point tie keeps the first multiplier and then the first C. On WDBC repeat 0, fold 0, Nyström 128 at multiplier 1, the rational averages for C = 1 and C = 10 coincide. Their stored floating-point scores differ by about 10⁻¹⁶ and the code selects 10. This example makes solver and rounding sensitivity concrete. The linear fit has only the C grid. Refit all eight chosen candidates before looking at outer scores.
-4. Balanced accuracy is the average of sensitivity and specificity, each computed within the scoring fold. The reported mean weights folds equally. Accuracy and all four confusion counts are also available. Repeated folds overlap. Ranges indicate split variability, with no independent-sample confidence claim.
-5. For a storage policy, filter the eight training fits by numeric array bytes. Among those within 0, 1 or 2 percentage points of the best feasible inner score, prefer the smallest, then higher score, then name. Hyperparameter scores use float64 for both precision policies. At 32 bits, cast arrays and inputs before outer evaluation. The policy comparison tests fixed rules. Selecting a budget from the outer results would be exploratory.
+## Reproduction
 
-There are 162 combinations of task, precision, budget and slack. A byte count at this stage excludes file headers, method tags and runtime objects. Only the later RBF reduction experiment measures complete binary files.
+The commands below assume a newly activated environment at the repository root. Reference runs used CPython 3.14.3 on Windows x64 with one numerical thread. The Python application never needs a compiler. Package installation and the optional source download require network access. Model fitting and the reader work offline with the dependencies present.
 
-### Map uncertainty
+```sh
+python -m pip install -r requirements.txt
+python reproduce.py
+python reproduce.py --full
+```
 
-On the five first-repeat radar splits, fix C and γ from each selected training fit. Generate 12 fresh random bases for each of the six approximation sizes and refit. For a given size, calculate max minus min balanced accuracy across those 12 draws and average that range over the five splits. RFF 128 has a mean range of 8.43 percentage points, versus 4.19 points for Nyström 64. Their stored numeric arrays are 18,984 and 18,480 bytes. This comparison conditions on the selected parameters and excludes tuning variation.
+The fast check runs the tests, replays reported classifications, checks the integer witnesses, timing metadata and group calculations, then compares the reader with its rebuilt bytes. Full mode trains into temporary directories, repeats both design screens and additional fits, compares the development artefacts, reruns the evaluation and reconstructs the box and witness tables. It typically takes several minutes on the reference host. Solver and numerical library changes can break exact byte comparisons even with similar metrics. Investigate differences before replacing results.
 
-## A second pass under a hard file limit
+```sh
+python -m pip install -r requirements-intervals.txt
+python reproduce.py --full --intervals
+```
 
-The first model grid left only a linear float64 score feasible on Ionosphere at 4 KiB. The follow-up starts with each split's exact training RBF model and uses its saved training-selected C and γ. A teacher is this fitted SVM. A reduced model approximates its continuous training margins using a subset of teacher centres.
+This adds the [independent high-precision RBF checks](box.md). For optional re-extraction follow the [archive instructions](../data/README.md). For individual stages use new output paths.
 
-Let each column of A contain the RBF of all training rows against one teacher support vector. Remove column means and centre the margin vector y. After projecting out the selected span, each remaining column r gives a potential least-squares improvement (rᵀy)²/(rᵀr). Choose the largest, remove its direction and repeat. Stop if residual squared norm or improvement is negligible. Refit the selected coefficients by least squares and restore the intercept from the means. The control chooses uniformly without replacement and uses the same least-squares fit. Its reported scores average five draws per fold. If everything fits, keep the original teacher instead.
+```sh
+python -m parity fit --out runs/training
+python -m parity evaluate --fit runs/training --out runs/test
+python -m parity export --id pen-4096-refined-221 --out runs/pen.par3
+python -c "import pathlib as p; f=p.Path('data/pen.test.csv'); print(f.read_text().splitlines()[0].rsplit(',',1)[0])" > runs/row.csv
+python -m parity predict --model runs/pen.par3 --input runs/row.csv
+```
 
-The file cap is 1, 2, 4, 8 or 16 KiB, with 1 KiB = 1,024 bytes. Every stored file is decoded before scoring. For a fixed format, take the longest prefix that fits. The selection approximates squared margins without targeting balanced accuracy directly. Encoding is applied after fitting and uses no held-out examples.
+The last example uses a shell with UTF-8 redirection. For other shells write an ASCII CSV with exactly 16 pen coordinates or 64 optical counts, no header or digit label. The first pen prediction is even with score approximately −2.31906. [PAR3](native.md) is a little-endian format. [The model catalogue](../results/portable.json) contains 48 compact files, four teacher controls and 40 additional starts. [Supplementary files](../results/additional.json) contain two alternate fits and five augmented networks. Model IDs identify the task, budget, method and seed.
 
-### KRB1 binary layout
+## Deployment checks
 
-Little endian throughout. A fixed 8-byte header stores four magic bytes, a one-byte format index, a one-byte input dimension and a two-byte centre count. The array order is means, scales, bias, γ, coefficients and centre data. Read [the codec](../kernellab/codec.py) for length and shape validation.
+[The C99 evaluator](native.md) uses a caller-owned workspace. The C reference comparisons used Zig cc 0.14.1 on a Windows x64 laptop with an Intel Core Ultra 9 275HX. All 127,080 compact test decisions matched Python. The maximum absolute score discrepancy was below $3\times10^{-12}$. [Unpinned results](../results/timing.csv) and [logical CPU 2](../results/timing_pinned.csv) report three runs each. Other processes and power settings were uncontrolled. Report the median of the three run medians. Each run uses 31 timed batches of 256 inputs with three warm-up batches. These are per-row **batch averages**. Benchmark wall-clock values cannot be reconstructed by a deterministic check.
 
-| Format | Bytes for d features and m centres |
-| --- | --- |
-| F64 | 8 + 8(2d + 2) + 8m(d + 1) |
-| F32 | 8 + 4(2d + 2) + 4m(d + 1) |
-| Q8 | 8 + 4(2d + 2) + m(d + 8) |
+```sh
+python native/check.py --cc zig --self-test
+python native/check.py --cc zig --self-test --soft-float
+python native/check.py --cc zig --split test
+python native/check.py --cc zig --split test --benchmark --out runs/native.csv
+```
 
-Q8 stores an int8 coordinate matrix and one float32 scale per centre, plus float32 coefficients and other parameters. Use each centre's largest absolute coordinate divided by 127 with a positive floor, then round and clip to ±127. The decoder expands the centres to float32. The browser accumulates distances in JavaScript numbers. All 1,797 labels were compared with Python. The model file excludes Python, browser code, working memory and the data needed for an application.
+Use a compatible compiler name in place of `zig` if needed. Add `--cpu 2` only where supported. The [browser check](../presentation/check.cjs) uses Node, Playwright and Edge, with `BROWSER_PATH` as an alternative executable path and `PYTHON` for the active Python interpreter.
 
-## Testing and interpretation
+```sh
+node presentation/check.cjs
+```
 
-The digit task uses its original writer separation. Digit parity is derived from the original digit label. The comparison file at matched capacity in centre count uses the same 49 selected vectors and weights as Q8, stored in float32. Its 13,268 bytes exceed the cap. Only one test label changes with coordinate quantisation. The measured gap to the full RBF fits the pattern of basis reduction dominating coordinate precision on this test. A different task may behave differently.
-
-The 95.83% result is a single held-out score across 13 new writers. Images within a writer may be correlated. Exact overlap checks cover feature vectors only. The demonstration deliberately includes mistakes, so its examples do not estimate error rates. No data here support claims of production deployment, real-world savings or clinical performance.
-
-Timing uses one fixed model per dataset, outer repeat 0 and fold 0 on a Windows CPU, Intel Core Ultra 9 275HX. Native thread pools are limited to one thread. After four warm-up calls, randomise the order of configurations within each of 21 blocks. Each block averages 64 calls for a single row and 12 calls for a batch of 64 rows. The table gives the median, 10th and 90th percentiles of block means in microseconds per call, including standardisation and input checks. File loading, training and decoding are excluded. In the timing file, *greedy4* uses the float64-selected basis and its cast, while *packed4* is the decoded 4 KiB Q8 model. Its bytes column counts decoded numeric arrays. Timing varies with hardware, scheduling, batch size and numerical libraries.
+The reader test exercises both languages and five widths, verifies CSV and model downloads, edits both input types, checks all 807 flips and compares all 127,080 model scores against Python. The application itself has no Node or Playwright dependency. [Build verification](../presentation/build.py) needs only the Python standard library. The PDF is a rendering of [the print edition](../presentation/brief.html).

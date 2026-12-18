@@ -30,22 +30,49 @@ def read_json(name):
 
 
 def payload():
-    from statistics import mean, median
+    import base64
+    import hashlib
 
-    compact = {}
-    for row in read_csv("compression.csv"):
-        key = tuple(row[k] for k in ("task", "cap", "method", "fmt"))
-        compact.setdefault(key, []).append(row)
-    reduced = []
-    for (task, cap, method, fmt), rows in compact.items():
-        reduced.append(dict(task=task, cap=cap, method=method, fmt=fmt,
-                            ba=mean(r["ba"] for r in rows),
-                            size=median(r["bytes"] for r in rows),
-                            centres=median(r["centres"] for r in rows),
-                            disagreements=sum(r["disagree"] for r in rows),
-                            n=sum(r["n"] for r in rows)))
-    data = {key: read_csv(key + ".csv") for key in ("models", "digits", "policy", "timing", "transfer", "redraws")}
-    return dict(**data, demo=read_json("demo.json"), compact=reduced)
+    def entry(dataset):
+        prefix = ROOT / "data" / (dataset + ".test.csv")
+        raw = bytes(int(n) for line in prefix.read_text(encoding="ascii").splitlines()
+                    for n in line.split(","))
+        dim, n = (64, 1797) if dataset == "optical" else (16, 3498)
+        if len(raw) != n * (dim + 1):
+            raise ValueError("Display dataset has unexpected size")
+        return dict(count=n, d=dim, raw=base64.b64encode(raw).decode("ascii"))
+
+    records=read_json("portable.json")["models"]
+    for item in records:
+        raw=base64.b64decode(item["base64"],validate=True)
+        if len(raw)!=item["bytes"] or hashlib.sha256(raw).hexdigest()!=item["sha256"]:
+            raise ValueError("File integrity check failed")
+    witnesses=read_csv("witnesses.csv")
+    with (RESULTS / "witnesses.csv").open(encoding="utf-8",newline="") as f:
+        for row,source in zip(witnesses,csv.DictReader(f),strict=True):
+            row["example"]=source["example"]
+    return dict(
+        models=records,
+        data={name:entry(name) for name in ("optical","pen")},
+        dev=read_csv("development.csv"),
+        scores=read_csv("scores.csv"),
+        review=read_csv("review.csv"),
+        pairs=read_csv("pairs.csv"),
+        groups=read_csv("subgroups.csv"),
+        shifts=read_csv("translations.csv"),
+        legacy=read_csv("legacy.csv"),
+        challenge=read_csv("alternate_loss.csv"),
+        seeds=read_csv("replicas.csv"),
+        augment=read_csv("augmentation_test.csv"),
+        box=read_csv("box.csv"),
+        bounds=read_csv("stability.csv"),
+        witnesses=witnesses,
+        timing=read_csv("timing_pinned.csv"),
+        rawtime=read_csv("timing.csv"),
+        seedcheck=read_csv("seedcheck.csv"),
+        contrast=read_json("writer_contrast.json"),
+        decisions=read_json("selection.json")["choices"],
+    )
 
 
 def build():
